@@ -1,0 +1,1085 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale-1.0">
+    <title>Project Clarity - AI Accessibility Platform</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="//unpkg.com/alpinejs" defer></script>
+    <script type="module" src="https://unpkg.com/ionicons@5.5.2/dist/ionicons/ionicons.esm.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+        body { font-family: 'Inter', 'sans-serif'; }
+        [x-cloak] { display: none !important; }
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 20px;
+            height: 20px;
+            background: #a855f7;
+            border-radius: 50%;
+            cursor: pointer;
+            transition: background 0.15s ease-in-out;
+            box-shadow: 0 0 0 4px rgba(168, 85, 247, 0.4);
+        }
+        input[type="range"]::-webkit-slider-thumb:hover {
+            background: #9333ea;
+        }
+        input[type="range"]::-webkit-slider-runnable-track {
+            background: #4e4e60;
+            border-radius: 9999px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #1e1e26;
+            border-radius: 10px;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #4e4e60;
+            border-radius: 10px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #606075;
+        }
+        
+        @keyframes pulse-glow {
+          0%, 100% { box-shadow: 0 0 10px rgba(168, 85, 247, 0.4); }
+          50% { box-shadow: 0 0 20px rgba(168, 85, 247, 0.9); }
+        }
+        .progress-glow {
+          animation: pulse-glow 2s infinite ease-in-out;
+        }
+    </style>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        brand: {
+                            light: '#c084fc',
+                            DEFAULT: '#a855f7',
+                            dark: '#9333ea',
+                        },
+                        gray: {
+                            950: '#0c0c0f',
+                            900: '#121217',
+                            800: '#1e1e26',
+                            700: '#30303d',
+                            600: '#4e4e60',
+                            200: '#e5e7eb',
+                            100: '#f3f4f6',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="bg-gray-950 text-gray-100 antialiased flex" x-data="app()">
+
+    <aside class="w-64 bg-gray-900 border-r border-gray-800 p-6 flex flex-col justify-between fixed h-full z-50">
+        <div>
+            <div class="flex items-center space-x-2 mb-10">
+                <svg class="w-8 h-8 text-brand-light" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <path d="M12 2.25C6.47715 2.25 2 6.57944 2 12C2 17.4206 6.47715 21.75 12 21.75C17.5228 21.75 22 17.4206 22 12C22 6.57944 17.5228 2.25 12 2.25Z" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+                    <path d="M12 7.75V12L16.25 14.25" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+                <span class="text-2xl font-semibold text-white">Clarity</span>
+            </div>
+            <nav class="space-y-3">
+                <a href="#" @click.prevent="currentView = 'dashboard'; resetSummaryState()" 
+                   class="flex items-center space-x-3 p-3 rounded-lg transition-all duration-200 transform"
+                   :class="currentView === 'dashboard' ? 'bg-gray-800 text-brand-light' : 'text-gray-400 hover:bg-gray-800 hover:text-white hover:translate-x-1'">
+                    <ion-icon name="grid-outline" class="text-xl"></ion-icon>
+                    <span class="font-medium">Overview</span>
+                </a>
+                <a href="#" @click.prevent="currentView = 'newSummary'; resetSummaryState()" 
+                   class="flex items-center space-x-3 p-3 rounded-lg transition-all duration-200 transform"
+                   :class="currentView === 'newSummary' ? 'bg-gray-800 text-brand-light' : 'text-gray-400 hover:bg-gray-800 hover:text-white hover:translate-x-1'">
+                    <ion-icon name="add-circle-outline" class="text-xl"></ion-icon>
+                    <span class="font-medium">New Summary</span>
+                </a>
+                <a href="#" @click.prevent="currentView = 'library'; resetSummaryState()" 
+                   class="flex items-center space-x-3 p-3 rounded-lg transition-all duration-200 transform"
+                   :class="currentView === 'library' ? 'bg-gray-800 text-brand-light' : 'text-gray-400 hover:bg-gray-800 hover:text-white hover:translate-x-1'">
+                    <ion-icon name="folder-open-outline" class="text-xl"></ion-icon>
+                    <span class="font-medium">My Documents</span>
+                </a>
+                <a href="#" @click.prevent="currentView = 'spaces'; resetSummaryState()" 
+                   class="flex items-center space-x-3 p-3 rounded-lg transition-all duration-200 transform"
+                   :class="currentView === 'spaces' ? 'bg-gray-800 text-brand-light' : 'text-gray-400 hover:bg-gray-800 hover:text-white hover:translate-x-1'">
+                    <ion-icon name="people-outline" class="text-xl"></ion-icon>
+                    <span class="font-medium">My Spaces</span>
+                </a>
+                <a href="#" @click.prevent="currentView = 'integrations'; resetSummaryState()" 
+                   class="flex items-center space-x-3 p-3 rounded-lg transition-all duration-200 transform"
+                   :class="currentView === 'integrations' ? 'bg-gray-800 text-brand-light' : 'text-gray-400 hover:bg-gray-800 hover:text-white hover:translate-x-1'">
+                    <ion-icon name="sync-outline" class="text-xl"></ion-icon>
+                    <span class="font-medium">Integrations</span>
+                </a>
+                <a href="#" @click.prevent="currentView = 'help'; resetSummaryState()" 
+                   class="flex items-center space-x-3 p-3 rounded-lg transition-all duration-200 transform"
+                   :class="currentView === 'help' ? 'bg-gray-800 text-brand-light' : 'text-gray-400 hover:bg-gray-800 hover:text-white hover:translate-x-1'">
+                    <ion-icon name="information-circle-outline" class="text-xl"></ion-icon>
+                    <span class="font-medium">Help & Feedback</span>
+                </a>
+            </nav>
+        </div>
+        
+        <div>
+            <a href="#" @click.prevent="currentView = 'help'" class="flex items-center space-x-3 p-3 rounded-lg bg-gray-800 text-gray-400 hover:text-white hover:bg-gray-700 transition-colors">
+                <ion-icon name="chatbox-ellipses-outline" class="text-xl"></ion-icon>
+                <span class="font-medium">Send Feedback</span>
+            </a>
+        </div>
+    </aside>
+
+    <div class="flex-1 ml-64 relative min-h-screen overflow-hidden">
+        
+        <header class="absolute top-0 left-0 right-0 p-5 flex justify-end items-center z-30 max-w-7xl mx-auto w-full">
+            <button @click="showSettings = true" class="p-2 rounded-full text-gray-400 hover:text-white hover:bg-gray-800 transition-colors">
+                <ion-icon name="settings-outline" class="text-2xl"></ion-icon>
+            </button>
+        </header>
+
+        <main class="relative z-10 flex flex-col items-center justify-start min-h-screen px-4 pb-40" 
+              :class="{'pt-20': currentView !== 'newSummary', 'pt-0': currentView === 'newSummary'}">
+
+            <div x-show="currentView === 'dashboard'" 
+                 x-transition:enter="transition ease-out duration-300 transform"
+                 x-transition:enter-start="opacity-0 translate-y-4"
+                 x-transition:enter-end="opacity-100 translate-y-0"
+                 x-transition:leave="transition ease-in duration-200 transform"
+                 x-transition:leave-start="opacity-100 translate-y-0"
+                 x-transition:leave-end="opacity-0 -translate-y-4"
+                 class="w-full max-w-7xl px-8 py-10" x-cloak>
+                <h1 class="text-3xl font-bold text-white mb-8">Dashboard Overview</h1>
+                <p class="text-gray-300 text-lg mb-10">Access quick insights and recent activity within Clarity.</p>
+                
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-10">
+                    <div class="bg-gray-900 p-6 rounded-2xl border border-gray-800 shadow-xl text-center transition-all duration-300 hover:scale-[1.03] hover:shadow-brand-dark/30 hover:shadow-2xl">
+                        <div class="text-5xl font-bold text-brand-light">42</div>
+                        <div class="text-base font-medium text-gray-300 mt-2">Total Documents Processed</div>
+                    </div>
+                    <div class="bg-gray-900 p-6 rounded-2xl border border-gray-800 shadow-xl text-center transition-all duration-300 hover:scale-[1.03] hover:shadow-brand-dark/30 hover:shadow-2xl">
+                        <div class="text-5xl font-bold text-green-400">8h 15m</div>
+                        <div class="text-base font-medium text-gray-300 mt-2">Estimated Reading Time Saved</div>
+                    </div>
+                    <div class="bg-gray-900 p-6 rounded-2xl border border-gray-800 shadow-xl text-center transition-all duration-300 hover:scale-[1.03] hover:shadow-brand-dark/30 hover:shadow-2xl">
+                        <div class="text-5xl font-bold text-white">Athena</div>
+                        <div class="text-base font-medium text-gray-300 mt-2">Most Used Voice</div>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-10">
+                    <div class="lg:col-span-2 bg-gray-900 p-6 rounded-2xl border border-gray-800 shadow-xl">
+                        <h2 class="text-xl font-semibold text-white mb-6">Recent Documents</h2>
+                        <table class="min-w-full divide-y divide-gray-700">
+                            <thead>
+                                <tr>
+                                    <th class="px-4 py-3 text-left text-xs font-medium text-gray-400 uppercase tracking-wider">File Name</th>
+                                    <th class="px-4 py-3 text-left text-xs font-medium text-gray-400 uppercase tracking-wider">Date</th>
+                                    <th class="px-4 py-3 text-left text-xs font-medium text-gray-400 uppercase tracking-wider">Summary Length</th>
+                                    <th class="px-4 py-3 text-right text-xs font-medium text-gray-400 uppercase tracking-wider">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-gray-800">
+                                <template x-for="item in libraryItems.slice(0, 3)" :key="item.id">
+                                    <tr class="transition-all duration-200 transform hover:translate-x-1 hover:bg-gray-800/50">
+                                        <td class="px-4 py-4 whitespace-nowrap text-sm font-medium text-white" x-text="item.name"></td>
+                                        <td class="px-4 py-4 whitespace-nowrap text-sm text-gray-400" x-text="item.date"></td>
+                                        <td class="px-4 py-4 whitespace-nowrap text-sm text-gray-400" x-text="item.summaryLength"></td>
+                                        <td class="px-4 py-4 whitespace-nowrap text-right text-sm font-medium">
+                                            <button class="text-brand-light hover:text-brand-DEFAULT transition-colors">
+                                                <ion-icon name="play-circle-outline" class="text-xl"></ion-icon>
+                                            </button>
+                                        </td>
+                                    </tr>
+                                </template>
+                            </tbody>
+                        </table>
+                    </div>
+                    <div class="flex flex-col space-y-6">
+                        <div class="bg-gray-900 p-6 rounded-2xl border border-gray-800 shadow-xl">
+                            <h2 class="text-xl font-semibold text-white mb-6">Summaries This Week</h2>
+                            <div class="flex items-end h-32 space-x-3">
+                                <template x-for="(value, index) in [5, 7, 3, 9, 6, 8, 4]" :key="index">
+                                    <div class="w-full h-full bg-gray-700 rounded-t-md relative group flex items-end" :style="`height: 100%`">
+                                        <div class="w-full bg-gradient-to-b from-brand-light to-brand-DEFAULT rounded-t-md transition-all duration-300 hover:from-brand-light hover:to-brand-light" :style="`height: ${value * 10}%`"></div>
+                                        <div class="absolute -top-6 left-1/2 -translate-x-1/2 text-xs text-white bg-gray-800 px-2 py-1 rounded-md opacity-0 group-hover:opacity-100 transition-opacity" x-text="value"></div>
+                                    </div>
+                                </template>
+                            </div>
+                            <div class="flex justify-between text-xs text-gray-400 mt-2">
+                                <span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span><span>Sun</span>
+                            </div>
+                        </div>
+                        <div class="bg-gray-900 p-6 rounded-2xl border border-gray-800 shadow-xl transition-all duration-300 hover:shadow-brand-dark/30 hover:shadow-2xl">
+                            <h2 class="text-xl font-semibold text-white mb-4">Your Learning Profile</h2>
+                            <div class="flex items-center space-x-4">
+                                <ion-icon name="brain-outline" class="text-4xl text-brand-light"></ion-icon>
+                                <div>
+                                    <p class="text-gray-300 text-sm">Clarity is adapting to you. You prefer <span class="text-white font-medium">fact-based, bulleted summaries</span> for technical topics.</p>
+                                    <a href="#" class="text-sm text-brand-light hover:underline mt-2 inline-block">View Profile</a>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="bg-gray-900 p-6 rounded-2xl border border-gray-800 shadow-xl">
+                    <h2 class="text-xl font-semibold text-white mb-6">Quick Actions</h2>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                        <button @click="currentView = 'newSummary'; state = 'landing'; currentSummaryInputTab = 'upload'" class="flex items-center justify-center space-x-3 p-4 bg-gray-800 hover:bg-gray-700 rounded-lg text-white font-medium transition-all duration-300 hover:scale-[1.03] hover:shadow-xl">
+                            <ion-icon name="document-text-outline" class="text-2xl text-brand-light"></ion-icon>
+                            <span>Upload Document</span>
+                        </button>
+                        <button @click="currentView = 'newSummary'; state = 'landing'; currentSummaryInputTab = 'paste'" class="flex items-center justify-center space-x-3 p-4 bg-gray-800 hover:bg-gray-700 rounded-lg text-white font-medium transition-all duration-300 hover:scale-[1.03] hover:shadow-xl">
+                            <ion-icon name="clipboard-outline" class="text-2xl text-brand-light"></ion-icon>
+                            <span>Summarize from Text</span>
+                        </button>
+                        <button @click="currentView = 'newSummary'; state = 'landing'; currentSummaryInputTab = 'url'" class="flex items-center justify-center space-x-3 p-4 bg-gray-800 hover:bg-gray-700 rounded-lg text-white font-medium transition-all duration-300 hover:scale-[1.03] hover:shadow-xl">
+                            <ion-icon name="link-outline" class="text-2xl text-brand-light"></ion-icon>
+                            <span>Summarize from URL</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <div x-show="currentView === 'newSummary'" 
+                 x-transition:enter="transition ease-out duration-300 transform"
+                 x-transition:enter-start="opacity-0 translate-y-4"
+                 x-transition:enter-end="opacity-100 translate-y-0"
+                 x-transition:leave="transition ease-in duration-200 transform"
+                 x-transition:leave-start="opacity-100 translate-y-0"
+                 x-transition:leave-end="opacity-0 -translate-y-4"
+                 class="w-full max-w-7xl" x-cloak>
+                <div x-show="state === 'landing'" x-transition:enter="transition ease-out duration-300" x-transition:enter-start="opacity-0 transform scale-95" x-transition:enter-end="opacity-100 transform scale-100" x-transition:leave="transition ease-in duration-200" x-transition:leave-start="opacity-100 transform scale-100" x-transition:leave-end="opacity-0 transform scale-95" class="w-full max-w-2xl mx-auto pt-24">
+                    
+                    <div class="border-b border-gray-700 mb-6">
+                        <nav class="-mb-px flex justify-center space-x-6" aria-label="Tabs">
+                            <button @click="currentSummaryInputTab = 'upload'" :class="currentSummaryInputTab === 'upload' ? 'border-brand-light text-brand-light' : 'border-transparent text-gray-400 hover:text-gray-200 hover:border-gray-500'" class="flex items-center space-x-2 whitespace-nowrap py-3 px-1 border-b-2 font-medium text-sm transition-colors">
+                                <ion-icon name="document-text-outline" class="text-lg"></ion-icon> <span>Upload File</span>
+                            </button>
+                            <button @click="currentSummaryInputTab = 'paste'" :class="currentSummaryInputTab === 'paste' ? 'border-brand-light text-brand-light' : 'border-transparent text-gray-400 hover:text-gray-200 hover:border-gray-500'" class="flex items-center space-x-2 whitespace-nowrap py-3 px-1 border-b-2 font-medium text-sm transition-colors">
+                                <ion-icon name="clipboard-outline" class="text-lg"></ion-icon> <span>Paste Text</span>
+                            </button>
+                            <button @click="currentSummaryInputTab = 'url'" :class="currentSummaryInputTab === 'url' ? 'border-brand-light text-brand-light' : 'border-transparent text-gray-400 hover:text-gray-200 hover:border-gray-500'" class="flex items-center space-x-2 whitespace-nowrap py-3 px-1 border-b-2 font-medium text-sm transition-colors">
+                                <ion-icon name="link-outline" class="text-lg"></ion-icon> <span>From URL</span>
+                            </button>
+                            <button @click="currentSummaryInputTab = 'media'" :class="currentSummaryInputTab === 'media' ? 'border-brand-light text-brand-light' : 'border-transparent text-gray-400 hover:text-gray-200 hover:border-gray-500'" class="flex items-center space-x-2 whitespace-nowrap py-3 px-1 border-b-2 font-medium text-sm transition-colors">
+                                <ion-icon name="logo-youtube" class="text-lg"></ion-icon> <span>From Media</span>
+                            </button>
+                        </nav>
+                    </div>
+
+                    <div x-show="currentSummaryInputTab === 'upload'">
+                        <div x-data="{ isDragging: false }" 
+                             @dragover.prevent="isDragging = true" 
+                             @dragleave.prevent="isDragging = false" 
+                             @drop.prevent="isDragging = false; startProcessing()"
+                             class="relative flex flex-col items-center justify-center w-full h-80 bg-gray-900 border-2 border-dashed border-gray-700 rounded-2xl transition-all duration-300"
+                             :class="{ 'border-brand-light bg-gray-800 shadow-2xl shadow-brand-dark/20': isDragging }">
+                            
+                            <div class="absolute inset-0 flex flex-col items-center justify-center">
+                                <div class="p-4 bg-gray-800 rounded-full mb-4 ring-8 ring-gray-900">
+                                    <ion-icon :name="isDragging ? 'download-outline' : 'cloud-upload-outline'" class="text-4xl text-brand-light transition-all" :class="{ 'scale-110': isDragging }"></ion-icon>
+                                </div>
+                                <p class="text-xl font-medium text-white">Drop your PDF, DOCX, or TXT file here</p>
+                                <p class="text-gray-400 mt-1">or</p>
+                                <button @click="triggerFileUpload" class="mt-4 px-6 py-2 text-base font-medium text-white bg-gradient-to-r from-brand-DEFAULT to-brand-light hover:from-brand-dark hover:to-brand-DEFAULT rounded-lg shadow-lg shadow-brand-dark/30 transition-all transform hover:scale-105">
+                                    Browse Files
+                                </button>
+                                <input type="file" x-ref="fileInput" @change="startProcessing" class="hidden" />
+                            </div>
+                        </div>
+                    </div>
+
+                    <div x-show="currentSummaryInputTab === 'paste'">
+                        <textarea placeholder="Paste your text here..." 
+                                  class="w-full h-80 p-6 bg-gray-900 border-2 border-gray-700 text-gray-200 placeholder-gray-500 rounded-2xl resize-none focus:outline-none focus:ring-2 focus:ring-brand-DEFAULT focus:border-brand-DEFAULT"></textarea>
+                        <button @click="startProcessing" class="mt-4 w-full px-6 py-3 text-base font-medium text-white bg-gradient-to-r from-brand-DEFAULT to-brand-light hover:from-brand-dark hover:to-brand-DEFAULT rounded-lg shadow-lg shadow-brand-dark/30 transition-all transform hover:scale-105">Submit</button>
+                    </div>
+                    
+                    <div x-show="currentSummaryInputTab === 'url'">
+                        <input type="text" placeholder="Paste article URL (e.g., https://...)" 
+                               class="w-full h-20 p-6 bg-gray-900 border-2 border-gray-700 text-gray-200 placeholder-gray-500 rounded-2xl focus:outline-none focus:ring-2 focus:ring-brand-DEFAULT focus:border-brand-DEFAULT">
+                        <button @click="startProcessing" class="mt-4 w-full px-6 py-3 text-base font-medium text-white bg-gradient-to-r from-brand-DEFAULT to-brand-light hover:from-brand-dark hover:to-brand-DEFAULT rounded-lg shadow-lg shadow-brand-dark/30 transition-all transform hover:scale-105">Scrape & Summarize</button>
+                    </div>
+
+                    <div x-show="currentSummaryInputTab === 'media'">
+                        <input type="text" placeholder="Paste YouTube URL (e.g., https://youtube.com/watch...)" 
+                               class="w-full h-20 p-6 bg-gray-900 border-2 border-gray-700 text-gray-200 placeholder-gray-500 rounded-2xl focus:outline-none focus:ring-2 focus:ring-brand-DEFAULT focus:border-brand-DEFAULT">
+                        <button @click="startProcessing" class="mt-4 w-full px-6 py-3 text-base font-medium text-white bg-gradient-to-r from-brand-DEFAULT to-brand-light hover:from-brand-dark hover:to-brand-DEFAULT rounded-lg shadow-lg shadow-brand-dark/30 transition-all transform hover:scale-105">Transcribe & Summarize</button>
+                    </div>
+
+                </div>
+                
+                <div x-show="state === 'processing'" x-transition:enter="transition ease-out duration-300" x-transition:enter-start="opacity-0 transform scale-95" x-transition:enter-end="opacity-100 transform scale-100" x-transition:leave="transition ease-in duration-200" x-transition:leave-start="opacity-100 transform scale-100" x-transition:leave-end="opacity-0 transform scale-95" class="w-full max-w-lg mx-auto text-center pt-48" x-cloak>
+                    <div class="relative w-full h-2 bg-gray-800 rounded-full overflow-hidden">
+                        <div class="absolute top-0 left-0 h-full bg-gradient-to-r from-brand-light to-brand-DEFAULT rounded-full progress-glow" :style="`width: ${progress}%`" style="transition: width 0.5s ease-in-out;"></div>
+                    </div>
+                    <div class="mt-4 text-lg font-medium text-gray-200 transition-all duration-300" x-text="progressText"></div>
+                    <div class="mt-1 text-sm text-gray-400">Please wait, this may take a moment...</div>
+                </div>
+
+                <div x-show="state === 'complete'" x-transition:enter="transition ease-out duration-300 delay-100" x-transition:enter-start="opacity-0 transform scale-95" x-transition:enter-end="opacity-100 transform scale-100" x-transition:leave="transition ease-in duration-200" x-transition:leave-start="opacity-100 transform scale-100" x-transition:leave-end="opacity-0 transform scale-95" class="w-full max-w-7xl mx-auto pt-20" x-cloak>
+                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                        
+                        <div class="bg-gray-900 p-6 rounded-2xl border border-gray-800 shadow-xl">
+                            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between mb-5">
+                                <h2 class="text-2xl font-semibold text-white">Generated Summary</h2>
+                                <div class="flex items-center space-x-3 mt-3 sm:mt-0">
+                                    <label for="summaryLength" class="text-sm font-medium text-gray-400" x-text="`Length: ${summaryLengthText}`"></label>
+                                    <input type="range" min="0" max="2" x-model="summaryLength" class="w-32 h-2 rounded-lg appearance-none cursor-pointer">
+                                </div>
+                            </div>
+                            <div class="relative h-96 overflow-y-auto pr-3 text-gray-200 leading-relaxed space-y-4" 
+                                 x-html="getSummaryText()">
+                            </div>
+                            <div class="flex items-center justify-between mt-6">
+                                <div class="flex items-center space-x-3">
+                                    <span class="text-sm font-medium text-gray-400">Helpful?</span>
+                                    <button @click="feedbackGiven = 'like'" class="p-2 rounded-lg text-gray-400 hover:text-green-400 transition-colors" :class="{'text-green-400 bg-green-400/10': feedbackGiven === 'like'}">
+                                        <ion-icon name="thumbs-up-outline" class="text-xl"></ion-icon>
+                                    </button>
+                                    <button @click="feedbackGiven = 'dislike'" class="p-2 rounded-lg text-gray-400 hover:text-red-400 transition-colors" :class="{'text-red-400 bg-red-400/10': feedbackGiven === 'dislike'}">
+                                        <ion-icon name="thumbs-down-outline" class="text-xl"></ion-icon>
+                                    </button>
+                                </div>
+                                <div class="flex items-center space-x-2">
+                                    <button class="p-2 rounded-lg text-gray-400 hover:text-white hover:bg-gray-800 transition-colors">
+                                        <ion-icon name="copy-outline" class="text-xl"></ion-icon>
+                                    </button>
+                                    <button class="p-2 rounded-lg text-gray-400 hover:text-white hover:bg-gray-800 transition-colors">
+                                        <ion-icon name="download-outline" class="text-xl"></ion-icon>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="bg-gray-900 rounded-2xl border border-gray-800 shadow-xl overflow-hidden">
+                            <div class="p-6">
+                                <div class="border-b border-gray-700">
+                                    <nav class="-mb-px flex space-x-6" aria-label="Tabs">
+                                        <button @click="currentSummaryTab = 'original'" :class="currentSummaryTab === 'original' ? 'border-brand-light text-brand-light' : 'border-transparent text-gray-400 hover:text-gray-200 hover:border-gray-500'" class="whitespace-nowrap py-3 px-1 border-b-2 font-medium text-sm transition-colors">
+                                            Original Text
+                                        </button>
+                                        <button @click="currentSummaryTab = 'analytics'" :class="currentSummaryTab === 'analytics' ? 'border-brand-light text-brand-light' : 'border-transparent text-gray-400 hover:text-gray-200 hover:border-gray-500'" class="whitespace-nowrap py-3 px-1 border-b-2 font-medium text-sm transition-colors">
+                                            Analytics
+                                        </button>
+                                        <button @click="currentSummaryTab = 'repurpose'" :class="currentSummaryTab === 'repurpose' ? 'border-brand-light text-brand-light' : 'border-transparent text-gray-400 hover:text-gray-200 hover:border-gray-500'" class="whitespace-nowrap py-3 px-1 border-b-2 font-medium text-sm transition-colors">
+                                            Repurpose
+                                        </button>
+                                    </nav>
+                                </div>
+                            </div>
+
+                            <div x-show="currentSummaryTab === 'original'" x-transition class="p-6 pt-0">
+                                <div class="h-96 overflow-y-auto pr-3 text-gray-400 leading-relaxed space-y-4 text-sm">
+                                    <p>Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed non risus. Suspendisse lectus tortor, dignissim sit amet, adipiscing nec, ultricies sed, dolor. Cras elementum ultrices diam. Maecenas ligula massa, varius a, semper congue, euismod non, mi. Proin porttitor, orci nec nonummy molestie, enim est eleifend mi, non fermentum diam nisl sit amet erat. Duis semper. Duis arcu massa, scelerisque vitae, consequat in, pretium a, enim. Pellentesque congue. Ut in risus volutpat libero pharetra tempor.</p>
+                                    <p>Cras vestibulum bibendum augue. Praesent egestas leo in pede. Praesent blandit odio eu enim. Pellentesque sed dui ut augue blandit sodales. Vestibulum ante ipsum primis in faucibus orci luctus et ultrices posuere cubilia Curae; Aliquam nibh. Mauris ac mauris sed pede pellentesque fermentum. Maecenas adipiscing ante non diam. Donec fogbus. Aliquam nibh. Mauris ac mauris sed pede pellentesque fermentum. Maecenas adipiscing ante non diam. Donec fogbus.</p>
+                                    <p>Nulla quis diam. Ut vultate justo eu dolor. Donec quis diam. Ut vultate justo eu dolor. Donec quis diam. Ut vultate justo eu dolor. Donec quis diam. Ut vultate justo eu dolor.</p>
+                                </div>
+                            </div>
+
+                            <div x-show="currentSummaryTab === 'analytics'" x-transition class="p-6 pt-0" x-cloak>
+                                <div class="h-96 flex flex-col justify-center space-y-8">
+                                    <div class="text-center">
+                                        <div class="text-5xl font-bold text-white">8,450</div>
+                                        <div class="text-base font-medium text-gray-400 mt-1">Original Word Count</div>
+                                    </div>
+                                    <div class="text-center">
+                                        <div class="text-5xl font-bold text-brand-light" x-text="getSummaryWordCount()"></div>
+                                        <div class="text-base font-medium text-gray-400 mt-1">Summary Word Count</div>
+                                    </div>
+                                    <div class="text-center p-6 bg-gray-800 rounded-xl">
+                                        <div class="text-5xl font-bold text-green-400" x-text="`~${getSummaryTimeSaved()} min`"></div>
+                                        <div class="text-base font-medium text-gray-300 mt-1">Estimated Reading Time Saved</div>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div x-show="currentSummaryTab === 'repurpose'" x-transition class="p-6 pt-0" x-cloak>
+                                <div class="h-96 overflow-y-auto pr-3 space-y-6">
+                                    <div>
+                                        <label class="block text-base font-medium text-white mb-2">Generate Social Media Post</label>
+                                        <div class="p-4 bg-gray-800 rounded-lg border border-gray-700">
+                                            <p class="text-sm text-gray-200">New insights on AI Ethics: 🤖<br><br>1. Transformer models show promise in fair decision-making.<br>2. Key challenge: data bias in training sets.<br>3. Public-private partnership is crucial for governance.<br><br>#AI #Ethics #TechForGood</p>
+                                        </div>
+                                        <button class="mt-2 px-3 py-1 text-xs font-medium text-white bg-brand-DEFAULT hover:bg-brand-dark rounded-full">Copy to Clipboard</button>
+                                    </div>
+                                    <div>
+                                        <label class="block text-base font-medium text-white mb-2">Generate Presentation Slides</label>
+                                        <div class="flex space-x-3 overflow-x-auto">
+                                            <div class="flex-shrink-0 w-48 h-32 bg-gray-800 rounded-lg border border-gray-700 p-3 flex flex-col justify-center text-center">
+                                                <div class="text-xs font-bold text-brand-light">SLIDE 1</div>
+                                                <div class="text-sm font-medium text-white mt-2">AI Ethics in Practice: Key Findings</div>
+                                            </div>
+                                            <div class="flex-shrink-0 w-48 h-32 bg-gray-800 rounded-lg border border-gray-700 p-3">
+                                                <div class="text-xs font-bold text-brand-light">SLIDE 2: THE PROBLEM</div>
+                                                <ul class="text-xs text-gray-200 mt-2 list-disc list-inside">
+                                                    <li>Data bias in training</li>
+                                                    <li>Lack of transparency</li>
+                                                </ul>
+                                            </div>
+                                            <div class="flex-shrink-0 w-48 h-32 bg-gray-800 rounded-lg border border-gray-700 p-3">
+                                                <div class="text-xs font-bold text-brand-light">SLIDE 3: CONCLUSION</div>
+                                                <p class="text-xs text-gray-200 mt-2">A call for public-private partnerships in governance.</p>
+                                            </div>
+                                        </div>
+                                        <button class="mt-2 px-3 py-1 text-xs font-medium text-white bg-brand-DEFAULT hover:bg-brand-dark rounded-full">Download .pptx</button>
+                                    </div>
+                                    <div>
+                                        <label class="block text-base font-medium text-white mb-2">Draft Email Summary</label>
+                                        <div class="p-4 bg-gray-800 rounded-lg border border-gray-700">
+                                            <p class="text-sm text-gray-400"><strong>Subject:</strong> Summary: AI Ethics in Practice<br><br><strong>Body:</strong><br>Hi Team,<br><br>Here are the key takeaways from the "AI Ethics in Practice" document:<br><br>The report highlights that while transformer models are improving, the primary challenge remains data bias. The main conclusion calls for a new governance model based on public-private partnerships...
+                                            </p>
+                                        </div>
+                                        <button class="mt-2 px-3 py-1 text-xs font-medium text-white bg-brand-DEFAULT hover:bg-brand-dark rounded-full">Copy to Clipboard</button>
+                                    </div>
+                                </div>
+                            </div>
+
+                        </div>
+                    </div>
+
+                    <div class="mt-8 max-w-4xl mx-auto w-full">
+                        <h2 class="text-2xl font-semibold text-white mb-4 text-center">Ask Your Document</h2>
+                        <div class="bg-gray-900 border border-gray-800 rounded-2xl shadow-xl p-6">
+                            <div class="h-64 overflow-y-auto space-y-4 pr-2">
+                                <div class="flex items-start space-x-3">
+                                    <div class="p-2 bg-brand-DEFAULT rounded-full text-white text-xs font-bold flex-shrink-0">AI</div>
+                                    <div class="bg-gray-800 p-3 rounded-lg rounded-tl-none">
+                                        <p class="text-sm text-gray-200">Hi! I've read the document. Ask me anything about its content.</p>
+                                    </div>
+                                </div>
+                                <div class="flex items-start space-x-3 justify-end">
+                                    <div class="bg-blue-600 p-3 rounded-lg rounded-tr-none">
+                                        <p class="text-sm text-white">What was the main conclusion about renewable energy?</p>
+                                    </div>
+                                    <div class="p-2 bg-blue-600 rounded-full text-white text-xs font-bold flex-shrink-0">YOU</div>
+                                </div>
+                                <div class="flex items-start space-x-3">
+                                    <div class="p-2 bg-brand-DEFAULT rounded-full text-white text-xs font-bold flex-shrink-0">AI</div>
+                                    <div class="bg-gray-800 p-3 rounded-lg rounded-tl-none">
+                                        <p class="text-sm text-gray-200">The document concludes that solar power (page 8) is the most viable long-term solution, while wind energy (page 5) faces significant logistical challenges.</p>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="mt-4 flex space-x-3">
+                                <input type="text" placeholder="Type your question..." class="flex-1 px-4 py-2 bg-gray-800 border border-gray-700 rounded-lg text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-brand-DEFAULT">
+                                <button class="px-5 py-2 text-base font-medium text-white bg-gradient-to-r from-brand-DEFAULT to-brand-light hover:from-brand-dark hover:to-brand-DEFAULT rounded-lg transition-colors">
+                                    <ion-icon name="send-outline" class="text-xl"></ion-icon>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+
+            <div x-show="currentView === 'library'"
+                 x-transition:enter="transition ease-out duration-300 transform"
+                 x-transition:enter-start="opacity-0 translate-y-4"
+                 x-transition:enter-end="opacity-100 translate-y-0"
+                 x-transition:leave="transition ease-in duration-200 transform"
+                 x-transition:leave-start="opacity-100 translate-y-0"
+                 x-transition:leave-end="opacity-0 -translate-y-4"
+                 class="w-full max-w-7xl px-8 py-10" x-cloak>
+                <h1 class="text-3xl font-bold text-white mb-8">My Documents</h1>
+                <p class="text-gray-300 text-lg mb-10">Access and manage all your processed documents and summaries.</p>
+
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-8">
+                    <div class="lg:col-span-2">
+                        <div class="bg-gray-900 p-6 rounded-2xl border border-gray-800 shadow-xl mb-6">
+                            <input type="text" placeholder="Search your documents..." class="w-full px-4 py-2.5 bg-gray-800 border border-gray-700 rounded-lg text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-brand-DEFAULT focus:border-brand-DEFAULT">
+                            <div class="flex items-center space-x-4 mt-4 text-sm">
+                                <div class="relative" x-data="{ open: false }">
+                                    <button @click="open = !open" class="flex items-center space-x-1 px-4 py-2 bg-gray-800 text-gray-300 rounded-lg border border-gray-700 hover:bg-gray-700 transition-colors">
+                                        <span>Sort by: Date Added</span>
+                                        <ion-icon name="chevron-down-outline" class="text-xs"></ion-icon>
+                                    </button>
+                                    <div x-show="open" @click.outside="open = false" x-transition class="absolute top-full mt-2 w-48 bg-gray-800 border border-gray-700 rounded-lg shadow-lg z-10 text-sm py-1">
+                                        <a href="#" class="block px-4 py-2 hover:bg-gray-700 text-white">Date Added</a>
+                                        <a href="#" class="block px-4 py-2 hover:bg-gray-700 text-white">File Name</a>
+                                        <a href="#" class="block px-4 py-2 hover:bg-gray-700 text-white">Original Length</a>
+                                    </div>
+                                </div>
+                                <div class="relative" x-data="{ open: false }">
+                                    <button @click="open = !open" class="flex items-center space-x-1 px-4 py-2 bg-gray-800 text-gray-300 rounded-lg border border-gray-700 hover:bg-gray-700 transition-colors">
+                                        <span>Filter by: All Types</span>
+                                        <ion-icon name="chevron-down-outline" class="text-xs"></ion-icon>
+                                    </button>
+                                    <div x-show="open" @click.outside="open = false" x-transition class="absolute top-full mt-2 w-48 bg-gray-800 border border-gray-700 rounded-lg shadow-lg z-10 text-sm py-1">
+                                        <a href="#" class="block px-4 py-2 hover:bg-gray-700 text-white">All Types</a>
+                                        <a href="#" class="block px-4 py-2 hover:bg-gray-700 text-white">PDF</a>
+                                        <a href="#" class="block px-4 py-2 hover:bg-gray-700 text-white">DOCX</a>
+                                        <a href="#" class="block px-4 py-2 hover:bg-gray-700 text-white">TXT</a>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="bg-gray-900 p-6 rounded-2xl border border-gray-800 shadow-xl">
+                            <h2 class="text-xl font-semibold text-white mb-6">All Documents</h2>
+                            <table class="min-w-full divide-y divide-gray-700">
+                                <thead>
+                                    <tr>
+                                        <th class="px-4 py-3 text-left text-xs font-medium text-gray-400 uppercase tracking-wider">File Name</th>
+                                        <th class="px-4 py-3 text-left text-xs font-medium text-gray-400 uppercase tracking-wider">Date</th>
+                                        <th class="px-4 py-3 text-left text-xs font-medium text-gray-400 uppercase tracking-wider">Original Length</th>
+                                        <th class="px-4 py-3 text-left text-xs font-medium text-gray-400 uppercase tracking-wider">Summary Length</th>
+                                        <th class="px-4 py-3 text-right text-xs font-medium text-gray-400 uppercase tracking-wider">Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody class="divide-y divide-gray-800">
+                                    <template x-for="item in libraryItems" :key="item.id">
+                                        <tr @click="selectedDocument = item" class="cursor-pointer transition-all duration-200 transform hover:translate-x-1" :class="{'bg-gray-800 border-l-2 border-brand-light': selectedDocument && selectedDocument.id === item.id, 'hover:bg-gray-800/50': !selectedDocument || selectedDocument.id !== item.id}">
+                                            <td class="px-4 py-4 whitespace-nowrap text-sm font-medium text-white" x-text="item.name"></td>
+                                            <td class="px-4 py-4 whitespace-nowrap text-sm text-gray-400" x-text="item.date"></td>
+                                            <td class="px-4 py-4 whitespace-nowrap text-sm text-gray-400" x-text="item.originalLength"></td>
+                                            <td class="px-4 py-4 whitespace-nowrap text-sm text-gray-400" x-text="item.summaryLength"></td>
+                                            <td class="px-4 py-4 whitespace-nowrap text-right text-sm font-medium flex items-center justify-end space-x-2">
+                                                <button class="text-brand-light hover:text-brand-DEFAULT p-1 rounded-md transition-colors">
+                                                    <ion-icon name="play-circle-outline" class="text-xl"></ion-icon>
+                                                </button>
+                                                <button class="text-gray-400 hover:text-white p-1 rounded-md transition-colors">
+                                                    <ion-icon name="download-outline" class="text-xl"></ion-icon>
+                                                </button>
+                                                <button class="text-red-400 hover:text-red-500 p-1 rounded-md transition-colors">
+                                                    <ion-icon name="trash-outline" class="text-xl"></ion-icon>
+                                                </button>
+                                            </td>
+                                        </tr>
+                                    </template>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <div class="lg:col-span-1">
+                        <div x-show="selectedDocument" x-transition class="bg-gray-900 p-6 rounded-2xl border border-gray-800 shadow-xl sticky top-28" x-cloak>
+                            <h2 class="text-xl font-semibold text-white mb-6">Document Details</h2>
+                            <div class="flex items-center space-x-4 mb-6">
+                                <ion-icon :name="getFileIcon(selectedDocument.name)" class="text-5xl text-gray-400"></ion-icon>
+                                <div class="text-white text-lg font-medium" x-text="selectedDocument.name"></div>
+                            </div>
+                            <div class="space-y-3 text-gray-300 text-sm">
+                                <div><span class="font-medium text-white">Date Added:</span> <span x-text="selectedDocument.date"></span></div>
+                                <div><span class="font-medium text-white">Original Length:</span> <span x-text="selectedDocument.originalLength"></span></div>
+                                <div><span class="font-medium text-white">Summary Length:</span> <span x-text="selectedDocument.summaryLength"></span></div>
+                                <div><span class="font-medium text-white">Estimated Read Time:</span> <span class="text-green-400">~5 mins</span></div>
+                                <div><span class="font-medium text-white">Topics:</span> <span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-brand-dark text-brand-light">AI</span> <span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-brand-dark text-brand-light">Ethics</span></div>
+                            </div>
+                            <div class="mt-8 flex space-x-3">
+                                <button class="flex-1 px-4 py-2 bg-gradient-to-r from-brand-DEFAULT to-brand-light hover:from-brand-dark hover:to-brand-DEFAULT text-white rounded-lg font-medium transition-all transform hover:scale-105">
+                                    <ion-icon name="play-outline" class="inline-block align-middle mr-1"></ion-icon> Play Summary
+                                </button>
+                                <button class="p-3 bg-gray-800 hover:bg-gray-700 text-gray-300 rounded-lg transition-colors">
+                                    <ion-icon name="share-outline" class="text-xl"></ion-icon>
+                                </button>
+                                <button class="p-3 bg-gray-800 hover:bg-gray-700 text-gray-300 rounded-lg transition-colors">
+                                    <ion-icon name="create-outline" class="text-xl"></ion-icon>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div x-show="currentView === 'spaces'"
+                 x-transition:enter="transition ease-out duration-300 transform"
+                 x-transition:enter-start="opacity-0 translate-y-4"
+                 x-transition:enter-end="opacity-100 translate-y-0"
+                 x-transition:leave="transition ease-in duration-200 transform"
+                 x-transition:leave-start="opacity-100 translate-y-0"
+                 x-transition:leave-end="opacity-0 -translate-y-4"
+                 class="w-full max-w-7xl px-8 py-10" x-cloak>
+                <h1 class="text-3xl font-bold text-white mb-8">My Spaces</h1>
+                <p class="text-gray-300 text-lg mb-10">Collaborate on documents with your study groups, research teams, and classrooms.</p>
+
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-8">
+                    <div class="lg:col-span-1">
+                        <div class="bg-gray-900 p-6 rounded-2xl border border-gray-800 shadow-xl">
+                            <h2 class="text-xl font-semibold text-white mb-6">Your Spaces</h2>
+                            <ul class="space-y-2">
+                                <template x-for="space in spaces" :key="space.id">
+                                    <li @click="selectedSpaceItem = space.items[0]" class="p-3 rounded-lg cursor-pointer hover:bg-gray-800 transition-colors" :class="{'bg-gray-800': selectedSpaceItem && space.id === selectedSpaceItem.spaceId}">
+                                        <div class="flex items-center space-x-3">
+                                            <ion-icon :name="space.icon" class="text-2xl" :class="space.color"></ion-icon>
+                                            <div>
+                                                <div class="font-medium text-white" x-text="space.name"></div>
+                                                <div class="text-sm text-gray-400" x-text="`${space.members} Members`"></div>
+                                            </div>
+                                        </div>
+                                    </li>
+                                </template>
+                            </ul>
+                        </div>
+                    </div>
+
+                    <div class="lg:col-span-2">
+                        <div x-show="!selectedSpaceItem" class="flex items-center justify-center h-full bg-gray-900 p-6 rounded-2xl border-2 border-dashed border-gray-700 shadow-xl">
+                            <p class="text-gray-400">Select a Space to view shared documents</p>
+                        </div>
+                        <div x-show="selectedSpaceItem" x-transition class="bg-gray-900 rounded-2xl border border-gray-800 shadow-xl overflow-hidden" x-cloak>
+                            <div class="p-6">
+                                <h2 class="text-xl font-semibold text-white mb-2" x-text="selectedSpaceItem.name"></h2>
+                                <p class="text-sm text-gray-400" x-text="`Shared in: ${spaces.find(s => s.id === selectedSpaceItem.spaceId).name}`"></p>
+                                <div class="border-b border-gray-700 mt-4">
+                                    <nav class="-mb-px flex space-x-6" aria-label="Tabs">
+                                        <button @click="currentSpaceTab = 'summary'" :class="currentSpaceTab === 'summary' ? 'border-brand-light text-brand-light' : 'border-transparent text-gray-400 hover:text-gray-200 hover:border-gray-500'" class="whitespace-nowrap py-3 px-1 border-b-2 font-medium text-sm transition-colors">
+                                            Summary
+                                        </button>
+                                        <button @click="currentSpaceTab = 'annotations'" :class="currentSpaceTab === 'annotations' ? 'border-brand-light text-brand-light' : 'border-transparent text-gray-400 hover:text-gray-200 hover:border-gray-500'" class="whitespace-nowrap py-3 px-1 border-b-2 font-medium text-sm transition-colors">
+                                            Annotations (3)
+                                        </button>
+                                    </nav>
+                                </div>
+                            </div>
+                            
+                            <div x-show="currentSpaceTab === 'summary'" x-transition class="p-6 pt-0">
+                                <div class="h-96 overflow-y-auto pr-3 text-gray-200 leading-relaxed space-y-4 text-sm" x-html="getSummaryText(1)"></div>
+                            </div>
+                            
+                            <div x-show="currentSpaceTab === 'annotations'" x-transition class="p-6 pt-0" x-cloak>
+                                <div class="h-96 overflow-y-auto pr-3 space-y-4">
+                                    <div class="flex items-start space-x-3">
+                                        <img class="w-8 h-8 rounded-full" src="https://ui-avatars.com/api/?name=Professor+A&background=random" alt="Avatar">
+                                        <div class="bg-gray-800 p-3 rounded-lg rounded-tl-none w-full">
+                                            <p class="text-sm font-medium text-white">Professor A</p>
+                                            <p class="text-sm text-gray-300 mt-1">This is a good summary, but the AI missed the key point on page 4 about the 2019 study. Can someone verify?</p>
+                                            <p class="text-xs text-gray-500 mt-2">Replying to: "Key challenge: data bias in training sets."</p>
+                                        </div>
+                                    </div>
+                                    <div class="flex items-start space-x-3">
+                                        <img class="w-8 h-8 rounded-full" src="https://ui-avatars.com/api/?name=Student+B&background=random" alt="Avatar">
+                                        <div class="bg-gray-800 p-3 rounded-lg rounded-tl-none w-full">
+                                            <p class="text-sm font-medium text-white">Student B</p>
+                                            <p class="text-sm text-gray-300 mt-1">Does anyone have a better source for this claim?</p>
+                                        </div>
+                                    </div>
+                                    <div class="flex items-start space-x-3">
+                                        <img class="w-8 h-8 rounded-full" src="https://ui-avatars.com/api/?name=Professor+A&background=random" alt="Avatar">
+                                        <div class="bg-gray-800 p-3 rounded-lg rounded-tl-none w-full">
+                                            <p class="text-sm font-medium text-white">Professor A</p>
+                                            <p class="text-sm text-gray-300 mt-1">Found it. Adding the link to the Integrations tab. Please review.</p>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div x-show="currentView === 'integrations'"
+                 x-transition:enter="transition ease-out duration-300 transform"
+                 x-transition:enter-start="opacity-0 translate-y-4"
+                 x-transition:enter-end="opacity-100 translate-y-0"
+                 x-transition:leave="transition ease-in duration-200 transform"
+                 x-transition:leave-start="opacity-100 translate-y-0"
+                 x-transition:leave-end="opacity-0 -translate-y-4"
+                 class="w-full max-w-7xl px-8 py-10" x-cloak>
+                <h1 class="text-3xl font-bold text-white mb-8">Integrations</h1>
+                <p class="text-gray-300 text-lg mb-10">Enhance Clarity's capabilities by connecting with your essential tools and platforms.</p>
+
+                <h2 class="text-2xl font-semibold text-white mb-6">Cloud Storage & Document Management</h2>
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-12">
+                    <div class="bg-gray-900 p-6 rounded-2xl border border-gray-800 shadow-xl flex flex-col items-center text-center transition-all duration-300 hover:scale-[1.03] hover:shadow-brand-dark/30 hover:shadow-2xl">
+                        <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/1/12/Google_Drive_icon_%282020%29.svg/2000px-Google_Drive_icon_%282020%29.svg.png" alt="Google Drive" class="w-16 h-16 mb-4">
+                        <h3 class="text-xl font-semibold text-white mb-2">Google Drive</h3>
+                        <p class="text-gray-400 mb-4 text-sm">Seamlessly summarize documents directly from your Drive.</p>
+                        <button class="px-6 py-2 text-sm font-medium text-gray-400 bg-gray-800 border border-gray-700 rounded-lg cursor-not-allowed">
+                            Connect
+                        </button>
+                    </div>
+                    <div class="bg-gray-900 p-6 rounded-2xl border border-gray-800 shadow-xl flex flex-col items-center text-center transition-all duration-300 hover:scale-[1.03] hover:shadow-brand-dark/30 hover:shadow-2xl">
+                        <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/7/77/Dropbox_Icon.svg/1024px-Dropbox_Icon.svg.png" alt="Dropbox" class="w-16 h-16 mb-4">
+                        <h3 class="text-xl font-semibold text-white mb-2">Dropbox</h3>
+                        <p class="text-gray-400 mb-4 text-sm">Sync your summarized audio and text files to Dropbox.</p>
+                        <button class="px-6 py-2 text-sm font-medium text-gray-400 bg-gray-800 border border-gray-700 rounded-lg cursor-not-allowed">
+                            Connect
+                        </button>
+                    </div>
+                    <div class="bg-gray-900 p-6 rounded-2xl border border-gray-800 shadow-xl flex flex-col items-center text-center transition-all duration-300 hover:scale-[1.03] hover:shadow-brand-dark/30 hover:shadow-2xl">
+                        <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/c/c5/Microsoft_OneDrive_logo.svg/2048px-Microsoft_OneDrive_logo.svg.png" alt="OneDrive" class="w-16 h-16 mb-4">
+                        <h3 class="text-xl font-semibold text-white mb-2">Microsoft OneDrive</h3>
+                        <p class="text-gray-400 mb-4 text-sm">Integrate with your Microsoft cloud storage ecosystem.</p>
+                        <button class="px-6 py-2 text-sm font-medium text-gray-400 bg-gray-800 border border-gray-700 rounded-lg cursor-not-allowed">
+                            Connect
+                        </button>
+                    </div>
+                </div>
+
+                <h2 class="text-2xl font-semibold text-white mb-6">Productivity & Workflow Tools</h2>
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-12">
+                     <div class="bg-gray-900 p-6 rounded-2xl border border-gray-800 shadow-xl flex flex-col items-center text-center transition-all duration-300 hover:scale-[1.03] hover:shadow-brand-dark/30 hover:shadow-2xl">
+                        <img src="https://upload.wikimedia.org/wikipedia/commons/4/45/Notion_app_logo.png" alt="Notion" class="w-16 h-16 mb-4">
+                        <h3 class="text-xl font-semibold text-white mb-2">Notion</h3>
+                        <p class="text-gray-400 mb-4 text-sm">Export summaries and key insights directly into Notion pages.</p>
+                        <button class="px-6 py-2 text-sm font-medium text-gray-400 bg-gray-800 border border-gray-700 rounded-lg cursor-not-allowed">
+                            Connect
+                        </button>
+                    </div>
+                    <div class="bg-gray-900 p-6 rounded-2xl border border-gray-800 shadow-xl flex flex-col items-center text-center transition-all duration-300 hover:scale-[1.03] hover:shadow-brand-dark/30 hover:shadow-2xl">
+                        <img src="https://upload.wikimedia.org/wikipedia/commons/a/a5/Slack_icon_2019.svg" alt="Slack" class="w-16 h-16 mb-4">
+                        <h3 class="text-xl font-semibold text-white mb-2">Slack</h3>
+                        <p class="text-gray-400 mb-4 text-sm">Share summaries with your team directly in Slack channels.</p>
+                        <button class="px-6 py-2 text-sm font-medium text-gray-400 bg-gray-800 border border-gray-700 rounded-lg cursor-not-allowed">
+                            Connect
+                        </button>
+                    </div>
+                     <div class="bg-gray-900 p-6 rounded-2xl border border-gray-800 shadow-xl flex flex-col items-center text-center transition-all duration-300 hover:scale-[1.03] hover:shadow-brand-dark/30 hover:shadow-2xl">
+                        <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/9/91/Obsidian_App_Icon.svg/1200px-Obsidian_App_Icon.svg.png" alt="Obsidian" class="w-16 h-16 mb-4">
+                        <h3 class="text-xl font-semibold text-white mb-2">Obsidian</h3>
+                        <p class="text-gray-400 mb-4 text-sm">Store and link summaries within your personal knowledge base.</p>
+                        <button class="px-6 py-2 text-sm font-medium text-gray-400 bg-gray-800 border border-gray-700 rounded-lg cursor-not-allowed">
+                            Connect
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+             <div x-show="currentView === 'help'"
+                 x-transition:enter="transition ease-out duration-300 transform"
+                 x-transition:enter-start="opacity-0 translate-y-4"
+                 x-transition:enter-end="opacity-100 translate-y-0"
+                 x-transition:leave="transition ease-in duration-200 transform"
+                 x-transition:leave-start="opacity-100 translate-y-0"
+                 x-transition:leave-end="opacity-0 -translate-y-4"
+                 class="w-full max-w-7xl px-8 py-10" x-cloak>
+                <h1 class="text-3xl font-bold text-white mb-8">Help & Feedback</h1>
+                <p class="text-gray-300 text-lg mb-10">Find answers to common questions, explore resources, or send us your thoughts.</p>
+                
+                <h2 class="text-2xl font-semibold text-white mb-6">Frequently Asked Questions</h2>
+                <div class="bg-gray-900 p-6 rounded-2xl border border-gray-800 shadow-xl space-y-6 mb-10">
+                    <div x-data="{ open: false }" class="border-b border-gray-700 pb-4">
+                        <button @click="open = !open" class="flex justify-between items-center w-full text-left py-2">
+                            <span class="text-lg font-medium text-white">How does the summarization work?</span>
+                            <ion-icon :name="open ? 'chevron-up-outline' : 'chevron-down-outline'" class="text-xl text-gray-400"></ion-icon>
+                        </button>
+                        <div x-show="open" x-transition class="mt-2 text-gray-400 text-sm leading-relaxed">
+                            Clarity utilizes advanced Natural Language Processing (NLP) models, specifically state-of-the-art Transformer architectures like T5 and BART. These models deeply analyze the semantic context of your document to generate coherent and accurate summaries. Users can select between abstractive (AI rewritten) or extractive (key sentences identified) modes to suit their needs.
+                        </div>
+                    </div>
+                    <div x-data="{ open: false }" class="border-b border-gray-700 pb-4">
+                        <button @click="open = !open" class="flex justify-between items-center w-full text-left py-2">
+                            <span class="text-lg font-medium text-white">What file types are supported?</span>
+                            <ion-icon :name="open ? 'chevron-up-outline' : 'chevron-down-outline'" class="text-xl text-gray-400"></ion-icon>
+                        </button>
+                        <div x-show="open" x-transition class="mt-2 text-gray-400 text-sm leading-relaxed">
+                            Clarity is designed to work with common document formats including PDF, DOCX, and TXT files for direct upload. It can also accept pasted text, article URLs, and YouTube links for transcription and summarization.
+                        </div>
+                    </div>
+                    <div x-data="{ open: false }" class="border-b border-gray-700 pb-4">
+                        <button @click="open = !open" class="flex justify-between items-center w-full text-left py-2">
+                            <span class="text-lg font-medium text-white">How does "Ask Your Document" work?</span>
+                            <ion-icon :name="open ? 'chevron-up-outline' : 'chevron-down-outline'" class="text-xl text-gray-400"></ion-icon>
+                        </button>
+                        <div x-show="open" x-transition class="mt-2 text-gray-400 text-sm leading-relaxed">
+                            This feature uses an AI model (like Retrieval-Augmented Generation, or RAG) to "read" and index your document. When you ask a question, the AI finds the most relevant passages from the original text and uses that information to generate a specific, accurate answer, often with citations.
+                        </div>
+                    </div>
+                    <div x-data="{ open: false }" class="border-b border-gray-700 pb-4">
+                        <button @click="open = !open" class="flex justify-between items-center w-full text-left py-2">
+                            <span class="text-lg font-medium text-white">Can Clarity assist users with visual or learning impairments?</span>
+                            <ion-icon :name="open ? 'chevron-up-outline' : 'chevron-down-outline'" class="text-xl text-gray-400"></ion-icon>
+                        </button>
+                        <div x-show="open" x-transition class="mt-2 text-gray-400 text-sm leading-relaxed">
+                            Absolutely. Clarity's primary social impact lies in its accessibility features. By summarizing complex texts and converting them to natural-sounding audio, it significantly benefits individuals with visual impairments, dyslexia, or other learning disabilities. The "Global Translator" feature further extends this accessibility across language barriers.
+                        </div>
+                    </div>
+                    <div x-data="{ open: false }">
+                        <button @click="open = !open" class="flex justify-between items-center w-full text-left py-2">
+                            <span class="text-lg font-medium text-white">How can I provide feedback or suggest new features?</span>
+                            <ion-icon :name="open ? 'chevron-up-outline' : 'chevron-down-outline'" class="text-xl text-gray-400"></ion-icon>
+                        </button>
+                        <div x-show="open" x-transition class="mt-2 text-gray-400 text-sm leading-relaxed">
+                            Your feedback is invaluable for improving Clarity. Please use the 'Send Feedback' link in the sidebar or directly use the contact form below. We're eager to hear your ideas for new features and improvements.
+                        </div>
+                    </div>
+                </div>
+
+                <h2 class="text-2xl font-semibold text-white mb-6">Send Us Your Feedback</h2>
+                <div class="bg-gray-900 p-6 rounded-2xl border border-gray-800 shadow-xl">
+                    <form @submit.prevent="alert('Feedback submitted! (This is a demo, so no actual email is sent.)')" class="space-y-4">
+                        <div>
+                            <label for="feedbackName" class="block text-sm font-medium text-gray-200 mb-1">Your Name</label>
+                            <input type="text" id="feedbackName" class="w-full px-4 py-2 bg-gray-800 border border-gray-700 rounded-lg text-white focus:outline-none focus:ring-2 focus:ring-brand-DEFAULT" placeholder="John Doe">
+                        </div>
+                        <div>
+                            <label for="feedbackEmail" class="block text-sm font-medium text-gray-200 mb-1">Your Email</label>
+                            <input type="email" id="feedbackEmail" class="w-full px-4 py-2 bg-gray-800 border border-gray-700 rounded-lg text-white focus:outline-none focus:ring-2 focus:ring-brand-DEFAULT" placeholder="john.doe@example.com">
+                        </div>
+                        <div>
+                            <label for="feedbackMessage" class="block text-sm font-medium text-gray-200 mb-1">Your Message</label>
+                            <textarea id="feedbackMessage" rows="5" class="w-full px-4 py-2 bg-gray-800 border border-gray-700 rounded-lg text-white focus:outline-none focus:ring-2 focus:ring-brand-DEFAULT resize-y" placeholder="I have a suggestion for..."></textarea>
+                        </div>
+                        <button type="submit" class="w-full px-6 py-2 text-base font-medium text-white bg-gradient-to-r from-brand-DEFAULT to-brand-light hover:from-brand-dark hover:to-brand-DEFAULT rounded-lg transition-all transform hover:scale-105">
+                            Submit Feedback
+                        </button>
+                    </form>
+                </div>
+            </div>
+
+        </main>
+
+        <div x-show="state === 'complete' && currentView === 'newSummary'" x-transition:enter="transition ease-out duration-300 transform" x-transition:enter-start="translate-y-full" x-transition:enter-end="translate-y-0" x-transition:leave="transition ease-in duration-200 transform" x-transition:leave-start="translate-y-0" x-transition:leave-end="translate-y-full" class="fixed bottom-0 left-0 right-0 ml-64 z-40" x-cloak>
+            <div class="bg-gray-900/80 backdrop-blur-xl border-t border-gray-700 shadow-2xl">
+                <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                    <div class="flex items-center justify-between h-24">
+                        <div class="flex items-center">
+                            <button @click="isPlaying = !isPlaying" class="p-3 bg-gradient-to-r from-brand-DEFAULT to-brand-light text-white rounded-full shadow-lg hover:from-brand-dark hover:to-brand-DEFAULT transition-all transform hover:scale-110">
+                                <ion-icon :name="isPlaying ? 'pause-outline' : 'play-outline'" class="text-3xl"></ion-icon>
+                            </button>
+                            <div class="ml-5">
+                                <div class="text-base font-medium text-white">Your Summary</div>
+                                <div class="text-sm font-medium text-gray-400">0:42 / <span x-text="getSummaryDuration()"></span></div>
+                            </div>
+                        </div>
+                        
+                        <div class="flex-grow flex items-center justify-center mx-8">
+                            <div class="text-gray-400 text-sm">0:42</div>
+                            <div class="w-full h-1.5 bg-gray-700 rounded-full mx-4">
+                                <div class="h-1.5 bg-brand-light rounded-full" style="width: 30%;"></div>
+                            </div>
+                            <div class="text-gray-400 text-sm" x-text="getSummaryDuration()"></div>
+                        </div>
+
+                        <div class="flex items-center space-x-4">
+                            <div class="relative" x-data="{ open: false }">
+                                <button @click="open = !open" class="px-3 py-1.5 text-sm font-medium text-gray-300 bg-gray-800 rounded-md hover:bg-gray-700 transition-colors">1x</button>
+                            </div>
+                            <div class="relative" x-data="{ open: false }">
+                                <button @click="open = !open" class="flex items-center space-x-1 px-3 py-1.5 text-sm font-medium text-gray-300 bg-gray-800 rounded-md hover:bg-gray-700 transition-colors">
+                                    <span>Apollo (M, US)</span>
+                                    <ion-icon name="chevron-down-outline" class="text-xs"></ion-icon>
+                                </button>
+                            </div>
+                            <div class="relative" x-data="{ open: false }">
+                                <button @click="open = !open" class="p-2 rounded-lg text-gray-400 hover:text-white hover:bg-gray-800 transition-colors">
+                                    <ion-icon name="globe-outline" class="text-xl"></ion-icon>
+                                </button>
+                                <div x-show="open" @click.outside="open = false" x-transition class="absolute bottom-full right-0 mb-2 w-60 bg-gray-800 border border-gray-700 rounded-lg shadow-lg z-20 text-sm py-2" x-cloak>
+                                    <div class="px-3 py-2 text-xs font-medium text-gray-400 uppercase">Translate Audio & Text</div>
+                                    <a href="#" class="block px-3 py-2 hover:bg-gray-700 text-white">English (Original)</a>
+                                    <a href="#" class="block px-3 py-2 hover:bg-gray-700 text-white">Español (Spanish)</a>
+                                    <a href="#" class="block px-3 py-2 hover:bg-gray-700 text-white">हिन्दी (Hindi)</a>
+                                    <a href="#" class="block px-3 py-2 hover:bg-gray-700 text-white">Français (French)</a>
+                                    <div class="border-t border-gray-700 my-2"></div>
+                                    <div class="px-3 py-2">
+                                        <div class="flex items-center justify-between">
+                                            <span class="text-sm font-medium text-gray-200">AI Voice Cloning</span>
+                                            <button class="relative inline-flex items-center h-5 rounded-full w-9 transition-colors bg-gray-600">
+                                                <span class="inline-block w-3 h-3 transform bg-white rounded-full transition-transform translate-x-1"></span>
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            <button class="p-2 rounded-lg text-gray-400 hover:text-white hover:bg-gray-800 transition-colors">
+                                <ion-icon name="download-outline" class="text-xl"></ion-icon>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div x-show="showSettings" x-transition:enter="transition ease-out duration-300" x-transition:enter-start="opacity-0" x-transition:enter-end="opacity-100" x-transition:leave="transition ease-in duration-200" x-transition:leave-start="opacity-100" x-transition:leave-end="opacity-0" class="fixed inset-0 bg-black/60 z-40" @click="showSettings = false" x-cloak></div>
+        
+        <div x-show="showSettings" x-transition:enter="transition ease-out duration-300 transform" x-transition:enter-start="translate-x-full" x-transition:enter-end="translate-x-0" x-transition:leave="transition ease-in duration-200 transform" x-transition:leave-start="translate-x-0" x-transition:leave-end="translate-x-full" class="fixed top-0 right-0 bottom-0 w-full max-w-sm bg-gray-900/80 backdrop-blur-xl border-l border-gray-700 z-50 shadow-2xl p-6" x-cloak>
+            <div class="flex items-center justify-between mb-8">
+                <h2 class="text-2xl font-semibold text-white">Settings</h2>
+                <button @click="showSettings = false" class="p-2 rounded-full text-gray-400 hover:text-white hover:bg-gray-800 transition-colors -mr-2">
+                    <ion-icon name="close-outline" class="text-2xl"></ion-icon>
+                </button>
+            </div>
+            
+            <div class="space-y-6">
+                <div class="flex items-center justify-between">
+                    <span class="text-base font-medium text-gray-200">Dark Mode</span>
+                    <button class="relative inline-flex items-center h-6 rounded-full w-11 transition-colors bg-brand-DEFAULT">
+                        <span class="inline-block w-4 h-4 transform bg-white rounded-full transition-transform translate-x-6"></span>
+                    </button>
+                </div>
+                <div class="flex items-center justify-between">
+                    <span class="text-base font-medium text-gray-200">Adaptive Learning</span>
+                    <button class="relative inline-flex items-center h-6 rounded-full w-11 transition-colors bg-brand-DEFAULT">
+                        <span class="inline-block w-4 h-4 transform bg-white rounded-full transition-transform translate-x-6"></span>
+                    </button>
+                </div>
+
+                <div>
+                    <label for="defaultLanguage" class="block text-base font-medium text-gray-200 mb-2">Default Language</label>
+                    <select id="defaultLanguage" class="w-full px-4 py-2.5 bg-gray-800 border border-gray-700 rounded-lg text-white focus:outline-none focus:ring-2 focus:ring-brand-DEFAULT focus:border-brand-DEFAULT">
+                        <option>English (US)</option>
+                        <option>English (UK)</option>
+                        <option>Spanish</option>
+                        <option>Hindi</option>
+                    </select>
+                </div>
+
+                <div>
+                    <label for="defaultVoice" class="block text-base font-medium text-gray-200 mb-2">Default Voice</label>
+                    <select id="defaultVoice" class="w-full px-4 py-2.5 bg-gray-800 border border-gray-700 rounded-lg text-white focus:outline-none focus:ring-2 focus:ring-brand-DEFAULT focus:border-brand-DEFAULT">
+                        <option>Apollo (M, US)</option>
+                        <option>Athena (F, UK)</option>
+                        <option>Aarav (M, IN)</option>
+                    </select>
+                </div>
+                
+                <div>
+                    <label for="defaultLength" class="block text-base font-medium text-gray-200 mb-2">Default Summary Length</label>
+                    <select id="defaultLength" class="w-full px-4 py-2.5 bg-gray-800 border border-gray-700 rounded-lg text-white focus:outline-none focus:ring-2 focus:ring-brand-DEFAULT focus:border-brand-DEFAULT">
+                        <option>Short (Concise)</option>
+                        <option>Medium (Detailed)</option>
+                        <option>Full (Key Points)</option>
+                    </select>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        function app() {
+            return {
+                currentView: 'dashboard', 
+                currentSummaryInputTab: 'upload',
+                currentSummaryTab: 'original', 
+                currentSpaceTab: 'summary',
+                state: 'landing', 
+                pasteMode: false,
+                progress: 0,
+                progressText: '',
+                summaryLength: 1, 
+                highlight: false,
+                isPlaying: false,
+                showSettings: false,
+                selectedDocument: null,
+                selectedSpaceItem: null,
+                feedbackGiven: null, 
+                
+                progressInterval: null,
+
+                summaryTexts: [
+                    '<p>This is the <span class="text-brand-light font-medium" :class="{\'bg-brand-dark/30 px-1 rounded-md\': highlight}">short summary</span>. It is concise and gets straight to the point, delivering the core concepts without extra detail. Ideal for a quick overview and rapid information consumption. This mode focuses on key takeaways.</p>',
+                    '<p>This is the medium summary. It provides <span class="text-brand-light font-medium" :class="{\'bg-brand-dark/30 px-1 rounded-md\': highlight}">more detail</span> and context than the short version, balancing brevity with comprehensive understanding. Key arguments and supporting evidence are included to ensure a solid grasp of the content.</p><p class="mt-4">It is suitable for most users who want to understand the main thesis and its supporting evidence without delving into every minutia of the original document. This length offers a balanced view.</p>',
+                    '<p>This is the <span class="text-brand-light font-medium" :class="{\'bg-brand-dark/30 px-1 rounded-md\': highlight}">full summary</span>, which extracts all critical points, significant evidence, and primary conclusions from the original text. While still substantially shorter than the source, it offers the most in-depth view, capturing the essence of the document in a condensed format.</p><p class="mt-4">It is designed for users who require a thorough understanding without reading the entire document, including essential data points, methodologies, and subtle nuances that contribute to the overall message.</p>'
+                ],
+                
+                summaryData: [
+                    { length: 'Short', words: 312, duration: '2:10', saved: 42 },
+                    { length: 'Medium', words: 580, duration: '3:45', saved: 39 },
+                    { length: 'Full', words: 915, duration: '5:30', saved: 35 }
+                ],
+
+                libraryItems: [
+                    { id: 1, name: 'AI Ethics in Practice.pdf', date: '2023-11-20', originalLength: '12,500 words', summaryLength: 'Medium' },
+                    { id: 2, name: 'Future of Education.txt', date: '2023-11-18', originalLength: '4,800 words', summaryLength: 'Short' },
+                    { id: 3, name: 'Sustainable Cities Report.docx', date: '2023-11-15', originalLength: '22,100 words', summaryLength: 'Full' },
+                    { id: 4, name: 'Blockchain Innovations.pdf', date: '2023-11-12', originalLength: '9,100 words', summaryLength: 'Medium' },
+                    { id: 5, name: 'Mental Wellbeing Guide.txt', date: '2023-11-09', originalLength: '3,200 words', summaryLength: 'Short' },
+                    { id: 6, name: 'Global Economic Trends.pdf', date: '2023-11-05', originalLength: '18,000 words', summaryLength: 'Full' },
+                    { id: 7, name: 'Renewable Energy Outlook.docx', date: '2023-11-02', originalLength: '7,500 words', summaryLength: 'Medium' },
+                ],
+                
+                spaces: [
+                    { id: 1, name: 'CS101 Study Group', members: 12, icon: 'school-outline', color: 'text-blue-400', items: [
+                        { id: 101, spaceId: 1, name: 'Lecture 4 Notes.pdf', summary: 'Medium' }
+                    ]},
+                    { id: 2, name: 'Project Ethics Research', members: 5, icon: 'flask-outline', color: 'text-green-400', items: [
+                        { id: 102, spaceId: 2, name: 'AI Ethics in Practice.pdf', summary: 'Full' }
+                    ]},
+                    { id: 3, name: 'Book Club', members: 28, icon: 'book-outline', color: 'text-orange-400', items: [
+                        { id: 103, spaceId: 3, name: 'Chapter 1 Analysis.txt', summary: 'Short' }
+                    ]}
+                ],
+
+                triggerFileUpload() {
+                    this.$refs.fileInput.click();
+                },
+
+                startProcessing() {
+                    this.state = 'processing';
+                    this.progress = 0;
+                    
+                    let steps = [];
+                    if (this.currentSummaryInputTab === 'url') {
+                        steps = ['Scraping Article...', 'Analyzing Semantic Context...', 'Generating Concise Summary...', 'Synthesizing Natural Voice...'];
+                    } else if (this.currentSummaryInputTab === 'media') {
+                        steps = ['Transcribing Audio...', 'Analyzing Transcript...', 'Generating Concise Summary...', 'Synthesizing Natural Voice...'];
+                    } else {
+                        steps = ['Parsing Document...', 'Analyzing Semantic Context...', 'Generating Concise Summary...', 'Synthesizing Natural Voice...'];
+                    }
+                    
+                    this.progressText = `[Step 1/${steps.length}] ${steps[0]}`;
+                    let step = 0;
+
+                    clearInterval(this.progressInterval);
+                    this.progressInterval = setInterval(() => {
+                        this.progress += (100 / steps.length);
+                        step++;
+                        if (step < steps.length) {
+                            this.progressText = `[Step ${step + 1}/${steps.length}] ${steps[step]}`;
+                        } else {
+                            clearInterval(this.progressInterval);
+                            this.progress = 100;
+                            setTimeout(() => this.state = 'complete', 400);
+                        }
+                    }, 800);
+                },
+
+                resetSummaryState() {
+                    if (this.currentView !== 'newSummary') {
+                        this.state = 'landing';
+                        this.currentSummaryInputTab = 'upload';
+                        this.progress = 0;
+                        this.progressText = '';
+                        this.isPlaying = false;
+                        this.feedbackGiven = null;
+                        this.currentSummaryTab = 'original';
+                        clearInterval(this.progressInterval);
+                    }
+                },
+
+                get summaryLengthText() {
+                    return this.summaryData[this.summaryLength].length;
+                },
+                
+                getSummaryText(index = this.summaryLength) {
+                    return this.summaryTexts[index];
+                },
+                
+                getSummaryWordCount() {
+                    return this.summaryData[this.summaryLength].words;
+                },
+                
+                getSummaryDuration() {
+                    return this.summaryData[this.summaryLength].duration;
+                },
+                
+                getSummaryTimeSaved() {
+                    return this.summaryData[this.summaryLength].saved;
+                },
+
+                getFileIcon(fileName) {
+                    if (!fileName) return 'document-outline';
+                    const ext = fileName.split('.').pop().toLowerCase();
+                    if (ext === 'pdf') return 'document-outline';
+                    if (ext === 'docx') return 'document-text-outline';
+                    if (ext === 'txt') return 'reader-outline';
+                    return 'document-outline';
+                }
+            }
+        }
+    </script>
+</body>
+</html>
